@@ -7,6 +7,7 @@ import { TransactionProvider } from "./context/TransactionContext";
 import { useAuthForm } from "./hooks/useAuthForm";
 import CategoriesPage from "./pages/CategoriesPage";
 import Dashboard from "./pages/Dashboard";
+import SharedExpensesPage from "./pages/SharedExpensesPage";
 
 const NAV_ITEMS = [
   { key: "dashboard", label: "Dashboard", icon: "grid" },
@@ -98,6 +99,8 @@ function AppShell() {
         <main id="main-content" className="page-container">
           {activePage === "dashboard" ? (
             <Dashboard onNavigate={navigate} />
+          ) : activePage === "shared" ? (
+            <SharedExpensesPage />
           ) : activePage === "categories" ? (
             <CategoriesPage />
           ) : (

@@ -56,7 +56,12 @@ export function SharedExpenseProvider({ children }) {
     setError(null);
     try {
       await delay(300);
-      const newMember = { ...memberData, id: Date.now(), share: Number(memberData.share), paid: false };
+      const newMember = {
+        ...memberData,
+        id: Date.now(),
+        share: Number(memberData.share),
+        paid: Boolean(memberData.paid),
+      };
       setSharedExpenses((prev) =>
         prev.map((e) =>
           e.id === expenseId ? { ...e, members: [...e.members, newMember] } : e
@@ -64,6 +69,39 @@ export function SharedExpenseProvider({ children }) {
       );
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function editMember(expenseId, memberId, memberData) {
+    setLoading(true);
+    setError(null);
+    try {
+      await delay(300);
+      setSharedExpenses((prev) =>
+        prev.map((expense) =>
+          expense.id === expenseId
+            ? {
+                ...expense,
+                members: expense.members.map((member) =>
+                  member.id === memberId
+                    ? {
+                        ...member,
+                        ...memberData,
+                        share: Number(memberData.share),
+                        paid: Boolean(memberData.paid),
+                      }
+                    : member
+                ),
+              }
+            : expense
+        )
+      );
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -122,6 +160,7 @@ export function SharedExpenseProvider({ children }) {
         editSharedExpense,
         deleteSharedExpense,
         addMember,
+        editMember,
         toggleMemberPaid,
         removeMember,
       }}

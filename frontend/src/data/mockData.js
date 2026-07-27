@@ -34,28 +34,3 @@ export const MOCK_BUDGETS = [
   { id: 3, categoryId: 4, limit: 100, period: "monthly" },
   { id: 4, categoryId: 6, limit: 200, period: "monthly" },
 ];
-
-export const MOCK_SHARED_EXPENSES = [
-  {
-    id: 1,
-    title: "Apartment utilities",
-    totalAmount: 180,
-    date: "2025-06-01",
-    members: [
-      { id: 1, name: "Alex Johnson", share: 60, paid: true },
-      { id: 2, name: "Sam Lee",      share: 60, paid: false },
-      { id: 3, name: "Jordan Kim",   share: 60, paid: true },
-    ],
-  },
-  {
-    id: 2,
-    title: "Road trip gas",
-    totalAmount: 120,
-    date: "2025-06-10",
-    members: [
-      { id: 1, name: "Alex Johnson", share: 40, paid: true },
-      { id: 2, name: "Sam Lee",      share: 40, paid: true },
-      { id: 3, name: "Jordan Kim",   share: 40, paid: false },
-    ],
-  },
-];

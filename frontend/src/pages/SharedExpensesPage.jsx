@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import { useSharedExpenses } from "../context/SharedExpenseContext";
-import { useCategories } from "../context/CategoryContext";
 import { formatCurrency } from "../utils/dashboard";
 import "../sharedExpenses.css";
 
 const EMPTY_EXPENSE = {
-  categoryId: "",
+  title: "",
   totalAmount: "",
+  description: "",
   date: new Date().toISOString().slice(0, 10),
-  period: "monthly",
 };
 const EMPTY_MEMBER = { name: "", share: "", paid: false };
 
@@ -25,8 +24,6 @@ export default function SharedExpensesPage() {
     toggleMemberPaid,
     removeMember,
   } = useSharedExpenses();
-  const { categories, loading: categoriesLoading } = useCategories();
-  const expenseCategories = categories.filter((category) => category.type === "expense");
   const [expenseForm, setExpenseForm] = useState(EMPTY_EXPENSE);
   const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
@@ -70,54 +67,52 @@ export default function SharedExpensesPage() {
 
   async function submitExpense(event) {
     event.preventDefault();
+    const title = expenseForm.title.trim();
     const amount = Number(expenseForm.totalAmount);
-    if (!expenseForm.categoryId) return setFormError("Choose an expense category.");
+    if (!title) return setFormError("Enter a title for the shared expense.");
+    if (title.length > 150) return setFormError("Keep the title to 150 characters or fewer.");
     if (!Number.isFinite(amount) || amount <= 0) return setFormError("Enter an amount greater than $0.");
     if (editingExpenseId !== null && amount + 0.001 < amountAlreadyPaid) {
       return setFormError(
         `The total cannot be lower than ${formatCurrency(amountAlreadyPaid)}, because that amount has already been paid.`
       );
     }
-    if (!expenseForm.date) return setFormError("Choose a date.");
-    if (!["weekly", "monthly", "yearly"].includes(expenseForm.period)) {
-      return setFormError("Choose a valid expense period.");
+    if (expenseForm.description.trim().length > 255) {
+      return setFormError("Keep the description to 255 characters or fewer.");
     }
-
-    const selectedCategory = expenseCategories.find(
-      (category) => category.id === Number(expenseForm.categoryId)
-    );
-    if (!selectedCategory) return setFormError("Choose a valid expense category.");
+    if (!expenseForm.date) return setFormError("Choose a date.");
 
     const payload = {
-      ...expenseForm,
-      categoryId: Number(expenseForm.categoryId),
-      title: selectedCategory.name,
+      title,
       totalAmount: amount,
+      description: expenseForm.description.trim(),
+      date: expenseForm.date,
     };
+
+    let savedExpense;
     if (editingExpenseId === null) {
-      const created = await addSharedExpense(payload);
-      if (created) {
-        setExpandedId(created.id);
-        setNotice("Shared expense created. You can now add members.");
-      }
+      savedExpense = await addSharedExpense(payload);
+      if (savedExpense) setExpandedId(savedExpense.id);
     } else {
-      await editSharedExpense(editingExpenseId, payload);
-      setNotice("Shared expense updated.");
+      savedExpense = await editSharedExpense(editingExpenseId, payload);
     }
+
+    if (!savedExpense) return;
+
     resetExpenseForm();
+    setNotice(
+      editingExpenseId === null
+        ? "Shared expense created. You can now add members."
+        : "Shared expense updated."
+    );
   }
 
   function startExpenseEdit(expense) {
-    const matchedCategory = expenseCategories.find(
-      (category) =>
-        category.id === Number(expense.categoryId) ||
-        category.name.toLowerCase() === String(expense.title).toLowerCase()
-    );
     setExpenseForm({
-      categoryId: matchedCategory ? String(matchedCategory.id) : "",
+      title: expense.title,
       totalAmount: String(expense.totalAmount),
+      description: expense.description || "",
       date: expense.date,
-      period: expense.period || "monthly",
     });
     setEditingExpenseId(expense.id);
     setFormError("");
@@ -190,26 +185,14 @@ export default function SharedExpensesPage() {
           <h2>{editingExpenseId === null ? "Add shared expense" : "Edit shared expense"}</h2>
           <p className="shared-form-card__intro">Enter the full bill first, then add the people sharing it.</p>
           <form onSubmit={submitExpense}>
-            <label htmlFor="shared-category">Expense category</label>
-            <select
-              id="shared-category"
-              value={expenseForm.categoryId}
-              onChange={(event) => updateExpenseField("categoryId", event.target.value)}
-              disabled={categoriesLoading || expenseCategories.length === 0}
-            >
-              <option value="">
-                {categoriesLoading
-                  ? "Loading categories…"
-                  : expenseCategories.length === 0
-                    ? "Create an expense category first"
-                    : "Select a category"}
-              </option>
-              {expenseCategories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+            <label htmlFor="shared-title">Expense title</label>
+            <input
+              id="shared-title"
+              maxLength="150"
+              placeholder="Apartment utilities"
+              value={expenseForm.title}
+              onChange={(event) => updateExpenseField("title", event.target.value)}
+            />
 
             <label htmlFor="shared-amount">Total amount</label>
             <div className="currency-input">
@@ -226,16 +209,15 @@ export default function SharedExpensesPage() {
               />
             </div>
 
-            <label htmlFor="shared-period">Expense period</label>
-            <select
-              id="shared-period"
-              value={expenseForm.period}
-              onChange={(event) => updateExpenseField("period", event.target.value)}
-            >
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select>
+            <label htmlFor="shared-description">Description <span>(optional)</span></label>
+            <textarea
+              id="shared-description"
+              maxLength="255"
+              placeholder="Add a note about this expense"
+              rows="3"
+              value={expenseForm.description}
+              onChange={(event) => updateExpenseField("description", event.target.value)}
+            />
 
             <label htmlFor="shared-date">Date</label>
             <input id="shared-date" type="date" value={expenseForm.date} onChange={(event) => updateExpenseField("date", event.target.value)} />
@@ -257,7 +239,9 @@ export default function SharedExpensesPage() {
             <span>{sharedExpenses.length} total</span>
           </div>
 
-          {sharedExpenses.length ? (
+          {loading && sharedExpenses.length === 0 ? (
+            <div className="shared-empty"><span>↻</span><strong>Loading shared expenses</strong><p>Your saved group expenses will appear here shortly.</p></div>
+          ) : sharedExpenses.length ? (
             <div className="shared-cards">
               {sharedExpenses.map((expense) => {
                 const assigned = expense.members.reduce((sum, member) => sum + Number(member.share || 0), 0);
@@ -269,7 +253,7 @@ export default function SharedExpensesPage() {
                   <article className="shared-card" key={expense.id}>
                     <div className="shared-card__top">
                       <div className="shared-card__identity">
-                        <div><strong>{expense.title}</strong><span>{formatPeriod(expense.period)} · {formatDate(expense.date)} · {expense.members.length} member{expense.members.length === 1 ? "" : "s"}</span></div>
+                        <div><strong>{expense.title}</strong><span>{formatDate(expense.date)} · {expense.members.length} member{expense.members.length === 1 ? "" : "s"}</span></div>
                       </div>
                       <span className={`status ${outstanding ? "status--warning" : ""}`}>{expense.members.length === 0 ? "Add members" : outstanding ? `${formatCurrency(outstanding)} due` : "Settled"}</span>
                     </div>
@@ -333,16 +317,6 @@ export default function SharedExpensesPage() {
 
 function Summary({ label, value, note, tone }) {
   return <article className={`shared-summary shared-summary--${tone}`}><span>{label}</span><strong>{value}</strong><p>{note}</p></article>;
-}
-
-function formatPeriod(period) {
-  const labels = {
-    weekly: "Weekly",
-    monthly: "Monthly",
-    yearly: "Yearly",
-  };
-
-  return labels[period] || "Monthly";
 }
 
 function formatDate(value) {

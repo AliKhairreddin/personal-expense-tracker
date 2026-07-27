@@ -1,23 +1,53 @@
-import { createContext, useContext, useState } from "react";
-import { MOCK_SHARED_EXPENSES } from "../data/mockData";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { apiRequest } from "../utils/api";
 
 const SharedExpenseContext = createContext(null);
 
 export function SharedExpenseProvider({ children }) {
-  const [sharedExpenses, setSharedExpenses] = useState(MOCK_SHARED_EXPENSES);
+  const [sharedExpenses, setSharedExpenses] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState(null);
-  
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchSharedExpenses();
+  }, []);
+
+  async function fetchSharedExpenses() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const result = await apiRequest("/api/shared-expenses");
+      setSharedExpenses(result.data || []);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function addSharedExpense(formData) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      const newExpense = { ...formData, id: Date.now(), members: [], totalAmount: Number(formData.totalAmount) };
-      setSharedExpenses((prev) => [newExpense, ...prev]);
-      return newExpense;
-    } catch (err) {
-      setError(err.message);
+      const result = await apiRequest("/api/shared-expenses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+      setSharedExpenses((current) => [result.data, ...current]);
+      return result.data;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -26,13 +56,24 @@ export function SharedExpenseProvider({ children }) {
   async function editSharedExpense(id, formData) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      setSharedExpenses((prev) =>
-        prev.map((e) => (e.id === id ? { ...e, ...formData, totalAmount: Number(formData.totalAmount) } : e))
+      const result = await apiRequest(`/api/shared-expenses/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+      setSharedExpenses((current) =>
+        current.map((expense) => (
+          expense.id === Number(id) ? result.data : expense
+        ))
       );
-    } catch (err) {
-      setError(err.message);
+      return result.data;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -41,34 +82,49 @@ export function SharedExpenseProvider({ children }) {
   async function deleteSharedExpense(id) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      setSharedExpenses((prev) => prev.filter((e) => e.id !== id));
-    } catch (err) {
-      setError(err.message);
+      await apiRequest(`/api/shared-expenses/${id}`, {
+        method: "DELETE",
+      });
+      setSharedExpenses((current) =>
+        current.filter((expense) => expense.id !== Number(id))
+      );
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
     } finally {
       setLoading(false);
     }
   }
-  
+
   async function addMember(expenseId, memberData) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      const newMember = {
-        ...memberData,
-        id: Date.now(),
-        share: Number(memberData.share),
-        paid: Boolean(memberData.paid),
-      };
-      setSharedExpenses((prev) =>
-        prev.map((e) =>
-          e.id === expenseId ? { ...e, members: [...e.members, newMember] } : e
-        )
+      const result = await apiRequest(
+        `/api/shared-expenses/${expenseId}/members`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(memberData),
+        }
       );
-    } catch (err) {
-      setError(err.message);
+      setSharedExpenses((current) =>
+        current.map((expense) => (
+          expense.id === Number(expenseId)
+            ? { ...expense, members: [...expense.members, result.data] }
+            : expense
+        ))
+      );
+      return result.data;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -77,74 +133,88 @@ export function SharedExpenseProvider({ children }) {
   async function editMember(expenseId, memberId, memberData) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      setSharedExpenses((prev) =>
-        prev.map((expense) =>
-          expense.id === expenseId
+      const result = await apiRequest(
+        `/api/shared-expenses/${expenseId}/members/${memberId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(memberData),
+        }
+      );
+      setSharedExpenses((current) =>
+        current.map((expense) => (
+          expense.id === Number(expenseId)
             ? {
                 ...expense,
-                members: expense.members.map((member) =>
-                  member.id === memberId
-                    ? {
-                        ...member,
-                        ...memberData,
-                        share: Number(memberData.share),
-                        paid: Boolean(memberData.paid),
-                      }
-                    : member
-                ),
+                members: expense.members.map((member) => (
+                  member.id === Number(memberId) ? result.data : member
+                )),
               }
             : expense
-        )
+        ))
       );
-      return true;
-    } catch (err) {
-      setError(err.message);
-      return false;
+      return result.data;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
     } finally {
       setLoading(false);
     }
   }
 
   async function toggleMemberPaid(expenseId, memberId) {
-    setLoading(true);
-    setError(null);
-    try {
-      await delay(200);
-      setSharedExpenses((prev) =>
-        prev.map((e) =>
-          e.id === expenseId
-            ? {
-                ...e,
-                members: e.members.map((m) =>
-                  m.id === memberId ? { ...m, paid: !m.paid } : m
-                ),
-              }
-            : e
-        )
-      );
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    const expense = sharedExpenses.find(
+      (item) => item.id === Number(expenseId)
+    );
+    const member = expense?.members.find(
+      (item) => item.id === Number(memberId)
+    );
+
+    if (!member) {
+      setError("Shared-expense member not found.");
+      return false;
     }
+
+    const updatedMember = await editMember(expenseId, memberId, {
+      name: member.name,
+      share: member.share,
+      paid: !member.paid,
+    });
+
+    return Boolean(updatedMember);
   }
 
   async function removeMember(expenseId, memberId) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(200);
-      setSharedExpenses((prev) =>
-        prev.map((e) =>
-          e.id === expenseId
-            ? { ...e, members: e.members.filter((m) => m.id !== memberId) }
-            : e
-        )
+      await apiRequest(
+        `/api/shared-expenses/${expenseId}/members/${memberId}`,
+        {
+          method: "DELETE",
+        }
       );
-    } catch (err) {
-      setError(err.message);
+      setSharedExpenses((current) =>
+        current.map((expense) => (
+          expense.id === Number(expenseId)
+            ? {
+                ...expense,
+                members: expense.members.filter(
+                  (member) => member.id !== Number(memberId)
+                ),
+              }
+            : expense
+        ))
+      );
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -156,6 +226,7 @@ export function SharedExpenseProvider({ children }) {
         sharedExpenses,
         loading,
         error,
+        fetchSharedExpenses,
         addSharedExpense,
         editSharedExpense,
         deleteSharedExpense,
@@ -171,11 +242,13 @@ export function SharedExpenseProvider({ children }) {
 }
 
 export function useSharedExpenses() {
-  const ctx = useContext(SharedExpenseContext);
-  if (!ctx) throw new Error("useSharedExpenses must be used inside <SharedExpenseProvider>");
-  return ctx;
-}
+  const context = useContext(SharedExpenseContext);
 
-function delay(ms) {
-  return new Promise((res) => setTimeout(res, ms));
+  if (!context) {
+    throw new Error(
+      "useSharedExpenses must be used inside <SharedExpenseProvider>"
+    );
+  }
+
+  return context;
 }

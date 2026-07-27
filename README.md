@@ -150,9 +150,10 @@ The Node.js back-end skeleton currently includes route and controller files for:
 - Shared expenses
 - Shared-expense members
 
-The health-check, API overview, categories CRUD, and dashboard summary endpoints
-are functional. Transaction, budget, authentication, and shared-expense
-controllers are still being completed by their assigned team members.
+The health-check, API overview, categories CRUD, shared-expense CRUD/member
+management, and dashboard summary endpoints are functional. Transaction,
+budget, and authentication controllers are still being completed by their
+assigned team members.
 
 ## Milestone Progress
 

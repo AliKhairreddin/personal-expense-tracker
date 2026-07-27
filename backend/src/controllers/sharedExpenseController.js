@@ -1,52 +1,334 @@
-const { sendJson, sendStub } = require("../utils/response");
+const db = require("../database");
+const {
+  listSharedExpenses: listSharedExpensesFromDatabase,
+  getSharedExpense: getSharedExpenseFromDatabase,
+  createSharedExpense: createSharedExpenseInDatabase,
+  updateSharedExpense: updateSharedExpenseInDatabase,
+  deleteSharedExpense: deleteSharedExpenseFromDatabase,
+  listMembers: listMembersFromDatabase,
+  addMember: addMemberToDatabase,
+  updateMember: updateMemberInDatabase,
+  deleteMember: deleteMemberFromDatabase,
+} = require("../services/sharedExpenseService");
+const { sendJson } = require("../utils/response");
 
-function listSharedExpenses(req, res) {
-  sendJson(res, 200, {
-    data: [],
-    message: "Shared-expense route is working. Database results will replace this empty array."
+async function listSharedExpenses(req, res) {
+  const userId = getUserId(req);
+  if (!userId) return sendInvalidUser(res);
+
+  const sharedExpenses = await listSharedExpensesFromDatabase(db, userId);
+  sendJson(res, 200, { data: sharedExpenses });
+}
+
+async function getSharedExpense(req, res) {
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
+
+  const sharedExpense = await getSharedExpenseFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId
+  );
+
+  if (!sharedExpense) {
+    sendJson(res, 404, {
+      status: "error",
+      message: "Shared expense not found.",
+    });
+    return;
+  }
+
+  sendJson(res, 200, { data: sharedExpense });
+}
+
+async function createSharedExpense(req, res) {
+  const userId = getUserId(req);
+  if (!userId) return sendInvalidUser(res);
+
+  const validation = validateExpense(req.body);
+  if (validation.error) {
+    sendJson(res, 400, {
+      status: "error",
+      message: validation.error,
+    });
+    return;
+  }
+
+  const sharedExpense = await createSharedExpenseInDatabase(
+    db,
+    userId,
+    validation.value
+  );
+
+  sendJson(res, 201, {
+    data: sharedExpense,
+    message: "Shared expense created successfully.",
   });
 }
 
-function getSharedExpense(req, res) {
-  sendStub(res, `Get shared expense ${req.params.id}`);
-}
+async function updateSharedExpense(req, res) {
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
 
-function createSharedExpense(req, res) {
-  sendStub(res, "Create shared expense");
-}
+  const validation = validateExpense(req.body);
+  if (validation.error) {
+    sendJson(res, 400, {
+      status: "error",
+      message: validation.error,
+    });
+    return;
+  }
 
-function updateSharedExpense(req, res) {
-  sendStub(res, `Update shared expense ${req.params.id}`);
-}
+  const sharedExpense = await updateSharedExpenseInDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId,
+    validation.value
+  );
 
-function deleteSharedExpense(req, res) {
-  sendStub(res, `Delete shared expense ${req.params.id}`);
-}
+  if (!sharedExpense) {
+    sendJson(res, 404, {
+      status: "error",
+      message: "Shared expense not found.",
+    });
+    return;
+  }
 
-function listMembers(req, res) {
   sendJson(res, 200, {
-    sharedExpenseId: req.params.id,
-    data: [],
-    message: "Shared-expense member route is working."
+    data: sharedExpense,
+    message: "Shared expense updated successfully.",
   });
 }
 
-function addMember(req, res) {
-  sendStub(res, `Add member to shared expense ${req.params.id}`);
+async function deleteSharedExpense(req, res) {
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
+
+  const deleted = await deleteSharedExpenseFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId
+  );
+
+  if (!deleted) {
+    sendJson(res, 404, {
+      status: "error",
+      message: "Shared expense not found.",
+    });
+    return;
+  }
+
+  sendJson(res, 200, {
+    message: "Shared expense deleted successfully.",
+  });
 }
 
-function updateMember(req, res) {
-  sendStub(
-    res,
-    `Update member ${req.params.memberId} in shared expense ${req.params.id}`
+async function listMembers(req, res) {
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
+
+  const members = await listMembersFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId
   );
+
+  sendJson(res, 200, {
+    sharedExpenseId: identifiers.expenseId,
+    data: members,
+  });
 }
 
-function deleteMember(req, res) {
-  sendStub(
-    res,
-    `Delete member ${req.params.memberId} from shared expense ${req.params.id}`
+async function addMember(req, res) {
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
+
+  const validation = validateMember(req.body);
+  if (validation.error) {
+    sendJson(res, 400, {
+      status: "error",
+      message: validation.error,
+    });
+    return;
+  }
+
+  const member = await addMemberToDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId,
+    validation.value
   );
+
+  if (!member) {
+    sendJson(res, 404, {
+      status: "error",
+      message: "Shared expense not found.",
+    });
+    return;
+  }
+
+  sendJson(res, 201, {
+    data: member,
+    message: "Member added successfully.",
+  });
+}
+
+async function updateMember(req, res) {
+  const identifiers = getIdentifiers(req, res, true);
+  if (!identifiers) return;
+
+  const validation = validateMember(req.body);
+  if (validation.error) {
+    sendJson(res, 400, {
+      status: "error",
+      message: validation.error,
+    });
+    return;
+  }
+
+  const member = await updateMemberInDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId,
+    identifiers.memberId,
+    validation.value
+  );
+
+  if (!member) {
+    sendJson(res, 404, {
+      status: "error",
+      message: "Shared-expense member not found.",
+    });
+    return;
+  }
+
+  sendJson(res, 200, {
+    data: member,
+    message: "Member updated successfully.",
+  });
+}
+
+async function deleteMember(req, res) {
+  const identifiers = getIdentifiers(req, res, true);
+  if (!identifiers) return;
+
+  const deleted = await deleteMemberFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId,
+    identifiers.memberId
+  );
+
+  if (!deleted) {
+    sendJson(res, 404, {
+      status: "error",
+      message: "Shared-expense member not found.",
+    });
+    return;
+  }
+
+  sendJson(res, 200, {
+    message: "Member deleted successfully.",
+  });
+}
+
+function getIdentifiers(req, res, includeMember = false) {
+  const userId = getUserId(req);
+  const expenseId = getPositiveInteger(req.params.id);
+  const memberId = includeMember
+    ? getPositiveInteger(req.params.memberId)
+    : undefined;
+
+  if (!userId) {
+    sendInvalidUser(res);
+    return null;
+  }
+
+  if (!expenseId || (includeMember && !memberId)) {
+    sendJson(res, 400, {
+      status: "error",
+      message: includeMember
+        ? "Valid shared-expense and member IDs are required."
+        : "A valid shared-expense ID is required.",
+    });
+    return null;
+  }
+
+  return { userId, expenseId, memberId };
+}
+
+function getUserId(req) {
+  const requestedId = req.user?.id ?? req.query.userId ?? 1;
+  return getPositiveInteger(requestedId);
+}
+
+function getPositiveInteger(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : null;
+}
+
+function validateExpense(body = {}) {
+  const title = String(body.title || "").trim();
+  const totalAmount = Number(body.totalAmount);
+  const description = String(body.description || "").trim();
+  const date = String(body.date || "");
+
+  if (!title || title.length > 150) {
+    return { error: "Title is required and must be 150 characters or fewer." };
+  }
+
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+    return { error: "Total amount must be greater than zero." };
+  }
+
+  if (description.length > 255) {
+    return { error: "Description must be 255 characters or fewer." };
+  }
+
+  if (!isDate(date)) {
+    return { error: "A valid expense date is required." };
+  }
+
+  return {
+    value: { title, totalAmount, description, date },
+  };
+}
+
+function validateMember(body = {}) {
+  const name = String(body.name || "").trim();
+  const share = Number(body.share);
+
+  if (!name || name.length > 100) {
+    return { error: "Member name is required and must be 100 characters or fewer." };
+  }
+
+  if (!Number.isFinite(share) || share <= 0) {
+    return { error: "Member share must be greater than zero." };
+  }
+
+  return {
+    value: {
+      name,
+      share,
+      paid: body.paid === true,
+    },
+  };
+}
+
+function isDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function sendInvalidUser(res) {
+  sendJson(res, 400, {
+    status: "error",
+    message: "A valid user ID is required.",
+  });
 }
 
 module.exports = {
@@ -58,5 +340,5 @@ module.exports = {
   listMembers,
   addMember,
   updateMember,
-  deleteMember
+  deleteMember,
 };

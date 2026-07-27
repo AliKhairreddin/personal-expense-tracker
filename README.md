@@ -45,20 +45,32 @@ The application is being developed for **CP476B – Internet Computing** and wil
 personal-expense-tracker/
 ├── backend/
 │   ├── package.json
-│   ├── README.md
 │   ├── MILESTONE2_BACKEND_SUMMARY.md
 │   └── src/
 │       ├── server.js
 │       ├── app.js
 │       ├── controllers/
 │       ├── routes/
+│       ├── services/
+│       ├── data/
+│       └── utils/
+├── frontend/
+│   ├── package.json
+│   ├── index.html
+│   └── src/
+│       ├── App.jsx
+│       ├── context/
+│       ├── hooks/
+│       ├── pages/
 │       └── utils/
 ├── activity-blog.md
 ├── links.txt
 └── README.md
 ```
 
-Additional front-end and database files will be added as the Milestone 2 work is merged.
+The repository now contains the React front end, Node.js API, MySQL schema,
+database-backed feature integrations, and automated tests used during
+Milestone 3 development.
 
 ## How to Run Locally
 
@@ -150,16 +162,16 @@ The Node.js back-end skeleton currently includes route and controller files for:
 - Shared expenses
 - Shared-expense members
 
-The health-check, API overview, categories CRUD, shared-expense CRUD/member
-management, and dashboard summary endpoints are functional. Transaction,
-budget, and authentication controllers are still being completed by their
-assigned team members.
+The health-check, API overview, category CRUD, shared-expense CRUD/member
+management, and dashboard summary endpoints are functional. Authentication,
+transaction CRUD/filtering, and budget management are being completed and
+integrated by their assigned team members.
 
 ## Milestone Progress
 
 - **Milestone 1:** Planning and design completed
-- **Milestone 2:** Front-end implementation, database design, and back-end foundation in progress
-- **Milestone 3:** Full-stack integration, testing, documentation, and final demonstration
+- **Milestone 2:** Front-end implementation, database design, and back-end foundation completed
+- **Milestone 3:** Full-stack integration, testing, documentation, and final demonstration in progress
 
 ## Contribution Summary
 
@@ -172,14 +184,34 @@ assigned team members.
 - **Ali Khairreddin:** Team plan and GitHub setup
 - **Hartaj Sangha and Jazib Zaidi:** Activity blog
 
-### Milestone 2 — Current Contributions
+### Milestone 2
 
 - **Muhammad Wasay Munawar and Jagshan Sangha:** Database design package, including the ER diagram and SQL `CREATE TABLE` statements
 - **Ali Khairreddin:** Node.js back-end project skeleton, runnable server entry point, health-check endpoint, and initial routes/controllers
-- **Remaining front-end and Milestone 2 contributions:** To be added after the group finalizes assignments and merges completed work
-- **Hartaj Sangha and Aryan Tyagi:** Working front-end implementation, including the core application screens, navigation between pages, and the primary user workflow using mock data.
-- **Jazib Zaidi and Ashrey Mathews:** Updated GitHub Projects Kanban board by creating, assigning, organizing, and moving tasks through the required workflow columns (Backlog, Ready, In Progress, In Review, and Done).
-- **Christian Elyasi, Arshia Gole Sorkhi, and Alexander Ristic:** Updated the Activity Blog/Wiki with Milestone 2 progress, meeting minutes, task assignments, project decisions, and development updates.
+- **Hartaj Sangha and Aryan Tyagi:** Working front-end implementation, including the core application screens, navigation, and primary user workflow using mock data
+- **Jazib Zaidi and Ashrey Mathews:** GitHub Projects Kanban updates, including creating, assigning, organizing, and moving tasks through the required workflow columns
+- **Christian Elyasi, Arshia Gole Sorkhi, and Alexander Ristic:** Activity Blog/Wiki updates covering Milestone 2 progress, meeting minutes, assignments, decisions, and development updates
+
+### Milestone 3 — Current Assignments
+
+- **Muhammad Wasay Munawar:** Database setup, back-end database connection, and full-stack category integration
+- **Aryan Tyagi:** User registration, login, logout, and authentication
+- **Ashrey Mathews and Jazib Zaidi:** Transaction CRUD operations and filtering
+- **Jagshan Sangha:** Budgets and budget-versus-spending calculations
+- **Ali Khairreddin:** Dashboard summaries and final front-end completion
+- **Christian Elyasi:** Shared expenses and member management
+- **Arshia Gole Sorkhi:** Testing report, final testing, and known limitations
+- **Hartaj Sangha and Alexander Ristic:** README, GitHub Kanban, activity blog, presentation slides, and demo coordination
+- **All group members:** Final presentation and application demonstration
+
+## Team Communication
+
+The team holds milestone planning and review meetings to assign work, discuss
+integration decisions, and review progress. Between meetings, members use the
+WhatsApp group for quick updates, availability, reminders, and questions.
+Discord is used for longer technical discussions, troubleshooting, sharing code
+or screenshots, and coordinating integration and demo preparation. GitHub and
+the project Kanban board are used to track code changes and task status.
 
 ## Links
 

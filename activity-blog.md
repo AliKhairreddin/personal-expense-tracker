@@ -162,3 +162,71 @@ The team reviewed the completion status of Milestone 2 deliverables. The front-e
 - Connect the front-end to the back-end and database.
 - Start implementing CRUD functionality for users, transactions, budgets, categories, and shared expenses.
 - Prepare for Milestone 3 development.
+
+### Planning Meeting 5
+
+**Date:** 07/16/2026
+
+**Meeting Type:** Milestone 3 Planning and Progress Meeting
+
+**Members Present:**
+
+Ali Khairreddin, Muhammad Wasay Munawar, Arshia Gole Sorkhi, Christian Elyasi, Jagshan Sangha, Hartaj Sangha, Ashrey Mathews, Alexander Ristic, Jazib Zaidi, Aryan Tyagi
+
+### Main Discussion
+
+The team met to review the requirements for Milestone 3 and divide the remaining full-stack development work. We discussed how the database, back end, and front end should work together for each feature and reviewed the progress already made on the database connection, authentication, categories, transactions, dashboard, and shared expenses.
+
+Each member gave an update on their assigned work and brought up any questions affecting other parts of the application. We also discussed the remaining budget calculations, final system testing, known limitations, documentation, presentation slides, and demo preparation.
+
+### Progress Reviewed
+
+- The MySQL database setup and back-end database connection were completed.
+- Authentication, category management, transaction management, dashboard summaries, and shared-expense work were reported as completed or ready for final integration review.
+- Budget and budget-versus-spending calculations still required additional work and testing.
+- Final testing, documentation, Kanban updates, presentation slides, and demo preparation were still in progress.
+
+### Decisions Made
+
+- Each feature owner will be responsible for connecting their assigned front-end, back-end, and database work.
+- Members will test their own feature before it is included in the final group testing.
+- The team will use the existing database schema and API structure to keep data fields consistent across features.
+- Changes to shared files will be communicated to the group before merging to reduce conflicts.
+- Any unfinished optional improvements will be listed as known limitations instead of delaying the required Milestone 3 features.
+- The whole group will participate in the final presentation and demo.
+
+### Task Assignments
+
+- Muhammad Wasay Munawar: Database setup, back-end database connection, and full-stack category integration
+- Aryan Tyagi: User registration, login, logout, and authentication
+- Ashrey Mathews and Jazib Zaidi: Transaction CRUD operations and filtering
+- Jagshan Sangha: Budgets and budget-versus-spending calculations
+- Ali Khairreddin: Dashboard summaries and final front-end completion
+- Christian Elyasi: Shared expenses and member management
+- Arshia Gole Sorkhi: Testing report, final testing, and known limitations
+- Hartaj Sangha and Alexander Ristic: README, GitHub Kanban, activity blog, presentation slides, and demo coordination
+- All group members: Final presentation and application demonstration
+
+### Team Communication
+
+Between meetings, the group used WhatsApp for quick progress updates, availability, task reminders, and short questions. Discord was used for longer technical discussions, troubleshooting, sharing code or screenshots, and coordinating integration and demo details. Members posted when a feature was ready for review and informed the group about blockers or changes that could affect another member's work.
+
+### Challenges / Blockers
+
+- Several features update shared front-end files, so changes need to be coordinated carefully.
+- Front-end requests and back-end responses must use the same field names and formats.
+- Local MySQL and environment settings can differ between group members.
+
+### Resolution
+
+- Members agreed to notify the group before editing or merging shared files.
+- The existing schema and API routes will be used as the common reference during integration.
+- Each member will verify the health-check endpoint and local environment settings before testing their assigned feature.
+
+### Next Steps
+
+- Finish the budget feature and merge any remaining authentication and transaction changes.
+- Test all required user workflows with the database.
+- Record test results, bugs, fixes, and known limitations.
+- Update the README, GitHub Kanban board, and activity blog with final progress.
+- Complete the presentation slides and rehearse the final demo as a group.

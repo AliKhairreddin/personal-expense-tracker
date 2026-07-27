@@ -230,3 +230,62 @@ Between meetings, the group used WhatsApp for quick progress updates, availabili
 - Record test results, bugs, fixes, and known limitations.
 - Update the README, GitHub Kanban board, and activity blog with final progress.
 - Complete the presentation slides and rehearse the final demo as a group.
+
+## Integration Update After Meeting 5
+
+**Date:** 07/27/2026
+**Meeting Type:** Milestone 3 final integration and testing review
+**Members Involved:** Ali Khairreddin, Muhammad Wasay Munawar, Arshia Gole
+Sorkhi, Christian Elyasi, Jagshan Sangha, Hartaj Sangha, Ashrey Mathews,
+Alexander Ristic, Jazib Zaidi, and Aryan Tyagi
+
+### Main Discussion
+
+The group reviewed the progress shared since Meeting 5 and checked how each
+feature fit into the final application. Updates, questions, screenshots, and
+integration notes had continued through the WhatsApp group and Discord. The
+authentication and transaction branches were ready to be brought together with
+the category, dashboard, and shared-expense work already on the main branch.
+The group also reviewed the remaining budget work, testing evidence, README,
+activity blog, GitHub Kanban, and demo order.
+
+### Work Completed
+
+- Integrated registration, login, logout, and authenticated account sessions.
+- Integrated transaction create, read, update, delete, and filtering.
+- Completed budget CRUD and automatic budget-versus-spending calculations.
+- Connected all main navigation screens to the Node.js API and MySQL database.
+- Confirmed that categories, transactions, budgets, dashboard summaries, and
+  shared expenses only return data belonging to the signed-in user.
+- Added validation for category relationships and shared-expense member totals.
+- Ran the back-end and front-end automated checks and a full MySQL API smoke
+  test.
+- Updated the README, test report, known limitations, demo script, and GitHub
+  Project board.
+
+### Decisions Made
+
+- The final `main` branch will be the single release branch used for the
+  milestone demonstration.
+- Older static front-end work will not replace the newer database-backed
+  screens.
+- Required software tasks can be marked Done after the verified release is
+  pushed.
+- Presentation rehearsal and course submission remain group responsibilities.
+- Known future enhancements will be documented without being presented as
+  missing required Milestone 3 work.
+
+### Communication and Coordination
+
+WhatsApp remained the quickest place for progress messages, availability,
+reminders, and short questions. Discord was used for detailed debugging,
+sharing code and screenshots, and resolving integration questions. GitHub
+issues and the Kanban board were updated to match the final status of each
+assignment.
+
+### Next Steps
+
+- Rehearse the demo using the agreed feature order.
+- Confirm speaking parts and slide ownership.
+- Verify the demo environment once more before presenting.
+- Submit the final Milestone 3 deliverables.

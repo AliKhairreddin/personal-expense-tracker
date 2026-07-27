@@ -4,7 +4,7 @@ import { formatCurrency } from "../utils/dashboard";
 
 export default function Dashboard({ onNavigate }) {
   const { user } = useAuth();
-  const { summary, loading, error, reload } = useDashboardSummary(user.id);
+  const { summary, loading, error, reload } = useDashboardSummary();
   const { budgets, transactionCounts } = summary;
 
   const firstName = user.name.split(" ")[0];

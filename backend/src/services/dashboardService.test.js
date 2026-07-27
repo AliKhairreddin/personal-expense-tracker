@@ -98,6 +98,49 @@ test("getDashboardSummary safely handles an empty account", async () => {
   assert.deepEqual(summary.recentTransactions, []);
 });
 
+test("getDashboardSummary avoids double-counting overlapping overall and category budgets", async () => {
+  const db = createDatabaseStub([
+    [[{
+      total_income: "3000.00",
+      total_expense: "1800.00",
+      income_count: 1,
+      expense_count: 2,
+    }]],
+    [[]],
+    [[
+      {
+        budget_id: 1,
+        category_id: null,
+        category_name: "Overall budget",
+        category_type: "expense",
+        budget_amount: "2500.00",
+        spent: "1800.00",
+        start_date: "2026-07-01",
+        end_date: "2026-07-31",
+      },
+      {
+        budget_id: 2,
+        category_id: 3,
+        category_name: "Food",
+        category_type: "expense",
+        budget_amount: "600.00",
+        spent: "400.00",
+        start_date: "2026-07-01",
+        end_date: "2026-07-31",
+      },
+    ]],
+    [[]],
+  ]);
+
+  const summary = await getDashboardSummary(db, 1);
+
+  assert.equal(summary.budgetLimit, 2500);
+  assert.equal(summary.budgetSpent, 1800);
+  assert.equal(summary.budgetRemaining, 700);
+  assert.equal(summary.budgetPercentUsed, 72);
+  assert.equal(summary.budgets.length, 2);
+});
+
 function createDatabaseStub(results) {
   let queryIndex = 0;
 

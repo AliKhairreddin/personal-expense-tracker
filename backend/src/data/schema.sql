@@ -74,7 +74,7 @@ CREATE TABLE shared_expense_members (
 INSERT INTO users
 (name, email, password_hash)
 VALUES
-('Alex Johnson', 'alex@example.com', 'temporary_password');
+('Alex Johnson', 'alex@example.com', '$2b$10$PHGeU8MSAa92CXTWgA6N7ujabnsPMwxxzqlxrKChs1/yjMgdFlFMm');
 
 INSERT INTO categories
 (user_id, category_name, category_type)

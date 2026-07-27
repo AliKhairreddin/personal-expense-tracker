@@ -9,15 +9,6 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
-function sendStub(res, featureName) {
-  sendJson(res, 501, {
-    status: "not_implemented",
-    feature: featureName,
-    message: "The route and controller are initialized. Database logic will be added during implementation."
-  });
-}
-
 module.exports = {
-  sendJson,
-  sendStub
+  sendJson
 };

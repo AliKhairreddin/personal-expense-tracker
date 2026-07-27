@@ -5,7 +5,7 @@ import {
   normalizeDashboardSummary,
 } from "../utils/dashboardApi";
 
-export function useDashboardSummary(userId) {
+export function useDashboardSummary() {
   const [summary, setSummary] = useState(EMPTY_DASHBOARD_SUMMARY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -19,8 +19,7 @@ export function useDashboardSummary(userId) {
       setError(null);
 
       try {
-        const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
-        const result = await apiRequest(`/api/dashboard/summary${query}`, {
+        const result = await apiRequest("/api/dashboard/summary", {
           signal: controller.signal,
         });
 
@@ -39,7 +38,7 @@ export function useDashboardSummary(userId) {
     loadSummary();
 
     return () => controller.abort();
-  }, [requestVersion, userId]);
+  }, [requestVersion]);
 
   function reload() {
     setRequestVersion((version) => version + 1);

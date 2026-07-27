@@ -2,9 +2,9 @@
 
 ## Project Description
 
-Personal Expense Tracker is a full-stack web application designed to help students and young adults record income and expenses, organize transactions, create budgets, and understand their spending habits through simple financial summaries.
+Personal Expense Tracker is a full-stack web application that helps students and young adults record income and expenses, organize transactions, create budgets, and understand their spending habits through simple financial summaries.
 
-The application is being developed for **CP476B – Internet Computing** and will include a functional front end, a Node.js back end, and a relational database.
+The application was developed for **CP476B – Internet Computing** and includes a React front end, a Node.js API, and a MySQL relational database.
 
 ## Team Members
 
@@ -63,8 +63,12 @@ personal-expense-tracker/
 │       ├── hooks/
 │       ├── pages/
 │       └── utils/
+├── docs/
+│   ├── DEMO_SCRIPT.md
+│   ├── KNOWN_LIMITATIONS.md
+│   ├── TESTING_REPORT.md
+│   └── CP476B_Milestone_3_Presentation.pptx
 ├── activity-blog.md
-├── links.txt
 └── README.md
 ```
 
@@ -98,10 +102,17 @@ Create a local environment file and update it for your MySQL account:
 cp .env.example .env
 ```
 
+Set `DB_USER`, `DB_PASSWORD`, and a private `JWT_SECRET` in `.env`. A secret can
+be generated with:
+
+```bash
+openssl rand -hex 32
+```
+
 Install dependencies and start the API:
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
@@ -133,8 +144,15 @@ http://localhost:3000/api
 
 To run the server on another port, update `PORT` in `backend/.env`.
 
-The seeded demo account has user ID `1`. API routes use this account until the
-authentication work is merged.
+The schema includes this demo account:
+
+```text
+Email: alex@example.com
+Password: Demo123!
+```
+
+All protected API routes use the signed-in account from its bearer token. They
+do not accept a client-supplied user ID.
 
 ### Front End
 
@@ -142,7 +160,7 @@ In another terminal, run:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -150,9 +168,30 @@ Open `http://localhost:5173`. The frontend uses `http://localhost:3000` for the
 API by default. To use another API URL, define `VITE_API_URL` in
 `frontend/.env.local`.
 
-## Back-End API Structure
+## Testing
 
-The Node.js back-end skeleton currently includes route and controller files for:
+Run the automated checks from each package:
+
+```bash
+cd backend
+npm test
+npm audit --omit=dev
+
+cd ../frontend
+npm test
+npm run lint
+npm run build
+```
+
+The final integration pass also exercised authentication, categories,
+transaction CRUD, budget-versus-spending calculations, dashboard summaries,
+account isolation, and cleanup against an ephemeral MySQL 8.4 server. See the
+[testing report](docs/TESTING_REPORT.md) and
+[known limitations](docs/KNOWN_LIMITATIONS.md).
+
+## Back-End API
+
+The Node.js API includes database-backed routes and controllers for:
 
 - Authentication
 - Transactions
@@ -162,16 +201,16 @@ The Node.js back-end skeleton currently includes route and controller files for:
 - Shared expenses
 - Shared-expense members
 
-The health-check, API overview, category CRUD, shared-expense CRUD/member
-management, and dashboard summary endpoints are functional. Authentication,
-transaction CRUD/filtering, and budget management are being completed and
-integrated by their assigned team members.
+Registration hashes passwords with bcrypt. Login issues a signed JWT, and
+categories, transactions, budgets, dashboard data, shared expenses, and member
+records are scoped to the authenticated user. Transaction filters support type,
+category, date range, and description search.
 
 ## Milestone Progress
 
 - **Milestone 1:** Planning and design completed
 - **Milestone 2:** Front-end implementation, database design, and back-end foundation completed
-- **Milestone 3:** Full-stack integration, testing, documentation, and final demonstration in progress
+- **Milestone 3:** Required software integration, automated testing, and repository documentation completed; final presentation rehearsal and submission remain team activities
 
 ## Contribution Summary
 
@@ -192,7 +231,7 @@ integrated by their assigned team members.
 - **Jazib Zaidi and Ashrey Mathews:** GitHub Projects Kanban updates, including creating, assigning, organizing, and moving tasks through the required workflow columns
 - **Christian Elyasi, Arshia Gole Sorkhi, and Alexander Ristic:** Activity Blog/Wiki updates covering Milestone 2 progress, meeting minutes, assignments, decisions, and development updates
 
-### Milestone 3 — Current Assignments
+### Milestone 3
 
 - **Muhammad Wasay Munawar:** Database setup, back-end database connection, and full-stack category integration
 - **Aryan Tyagi:** User registration, login, logout, and authentication
@@ -203,6 +242,13 @@ integrated by their assigned team members.
 - **Arshia Gole Sorkhi:** Testing report, final testing, and known limitations
 - **Hartaj Sangha and Alexander Ristic:** README, GitHub Kanban, activity blog, presentation slides, and demo coordination
 - **All group members:** Final presentation and application demonstration
+
+The authentication and transaction branches were integrated into `main`.
+Missing budget CRUD, budget-versus-spending calculations, user authorization,
+front-end wiring, data validation, and integration tests were completed during
+the final review. The older `frontend` branch was reviewed but not merged
+because its static mock screens were superseded by the current database-backed
+application. The excluded `full-system` branch was not used.
 
 ## Team Communication
 

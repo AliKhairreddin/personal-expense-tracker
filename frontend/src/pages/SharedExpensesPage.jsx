@@ -36,9 +36,9 @@ export default function SharedExpensesPage() {
   const expenseBeingEdited = sharedExpenses.find(
     (expense) => expense.id === editingExpenseId
   );
-  const amountAlreadyPaid = expenseBeingEdited
+  const amountAlreadyAssigned = expenseBeingEdited
     ? expenseBeingEdited.members.reduce(
-        (sum, member) => sum + (member.paid ? Number(member.share || 0) : 0),
+        (sum, member) => sum + Number(member.share || 0),
         0
       )
     : 0;
@@ -72,9 +72,9 @@ export default function SharedExpensesPage() {
     if (!title) return setFormError("Enter a title for the shared expense.");
     if (title.length > 150) return setFormError("Keep the title to 150 characters or fewer.");
     if (!Number.isFinite(amount) || amount <= 0) return setFormError("Enter an amount greater than $0.");
-    if (editingExpenseId !== null && amount + 0.001 < amountAlreadyPaid) {
+    if (editingExpenseId !== null && amount + 0.001 < amountAlreadyAssigned) {
       return setFormError(
-        `The total cannot be lower than ${formatCurrency(amountAlreadyPaid)}, because that amount has already been paid.`
+        `The total cannot be lower than ${formatCurrency(amountAlreadyAssigned)}, because that amount has already been assigned.`
       );
     }
     if (expenseForm.description.trim().length > 255) {

@@ -1,0 +1,265 @@
+.budgets-page {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+}
+
+.budgets-page > h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(29px, 3vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+.budgets-page > p:not(.eyebrow, .error-message, .success-message) {
+  margin: 0 0 30px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.budget-form {
+  display: grid;
+  grid-template-columns: 1.15fr repeat(3, 1fr) auto;
+  align-items: end;
+  gap: 13px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.budget-form label {
+  display: block;
+  margin-bottom: 7px;
+  color: #49574f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.budget-form input,
+.budget-form select {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #dce2dc;
+  border-radius: 9px;
+  background: #fafbf9;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.budget-form input:focus,
+.budget-form select:focus {
+  border-color: var(--forest);
+  background: #fff;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(31, 92, 73, 0.1);
+}
+
+.budget-form__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.budget-form__actions button,
+.budget-card__footer button {
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid #d9dfd8;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--forest);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.budget-form__actions button:first-child {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: #fff;
+}
+
+.budget-form__actions button:disabled,
+.budget-card__footer button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.budget-list-card {
+  margin-top: 20px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 7px 24px rgba(34, 54, 46, 0.025);
+}
+
+.budget-list-card__header,
+.budget-card__header,
+.budget-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.budget-list-card__header {
+  margin-bottom: 20px;
+}
+
+.budget-list-card__header h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.budget-list-card__header > span {
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: #f1f4ef;
+  color: #748078;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.budget-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.budget-card {
+  padding: 18px;
+  border: 1px solid #e2e6df;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.budget-card__header strong,
+.budget-card__header span {
+  display: block;
+}
+
+.budget-card__header strong {
+  font-size: 14px;
+}
+
+.budget-card__header div > span {
+  margin-top: 4px;
+  color: #89938d;
+  font-size: 9px;
+}
+
+.budget-card__amounts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 17px 0 14px;
+}
+
+.budget-card__amounts div {
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: #f8f9f6;
+}
+
+.budget-card__amounts span,
+.budget-card__amounts strong {
+  display: block;
+}
+
+.budget-card__amounts span {
+  color: #829087;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.budget-card__amounts strong {
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.budget-card__progress {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e9ede7;
+}
+
+.budget-card__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--forest);
+}
+
+.budget-card__progress .budget-card__progress--danger {
+  background: var(--coral);
+}
+
+.budget-card__footer {
+  margin-top: 12px;
+}
+
+.budget-card__footer > span {
+  color: #7a867f;
+  font-size: 9px;
+}
+
+.budget-card__footer > div {
+  display: flex;
+  gap: 11px;
+}
+
+.budget-card__footer button {
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 10px;
+}
+
+.budget-card__footer button:last-child {
+  color: #ae4f39;
+}
+
+.budget-empty {
+  margin: 0;
+  padding: 38px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .budget-form {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .budget-form__actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .budget-form,
+  .budget-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .budget-form__actions {
+    grid-column: auto;
+  }
+
+  .budget-form__actions button {
+    flex: 1;
+  }
+
+  .budget-card__amounts {
+    grid-template-columns: 1fr;
+  }
+}

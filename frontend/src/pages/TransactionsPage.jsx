@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useTransactions } from "../context/TransactionContext";
 import { useCategories } from "../context/CategoryContext";
+import { formatCurrency } from "../utils/dashboard";
+import "../transactions.css";
 
 const EMPTY_FORM = {
   type: "expense",
@@ -36,6 +38,7 @@ function TransactionsPage() {
     setFormData((previousData) => ({
       ...previousData,
       [name]: value,
+      ...(name === "type" ? { categoryId: "" } : {}),
     }));
 
     setFormError("");
@@ -144,7 +147,7 @@ function TransactionsPage() {
         expenses.
       </p>
 
-      <form onSubmit={handleSubmit}>
+      <form className="transaction-form" onSubmit={handleSubmit}>
         <div>
           <label htmlFor="transaction-type">
             Transaction type
@@ -340,7 +343,7 @@ function TransactionsPage() {
         </button>
       </div>
 
-      <div className="transaction-list">
+      <div className="transaction-table-card">
         <h2>Your Transactions</h2>
 
         {loading && filteredTransactions.length === 0 ? (
@@ -348,6 +351,7 @@ function TransactionsPage() {
         ) : filteredTransactions.length === 0 ? (
           <p>No matching transactions found.</p>
         ) : (
+          <div className="transaction-table-wrap">
           <table>
             <thead>
               <tr>
@@ -384,11 +388,15 @@ function TransactionsPage() {
                           : "Expense"}
                       </td>
 
-                      <td>
-                        $
-                        {Number(
-                          transaction.amount
-                        ).toFixed(2)}
+                      <td
+                        className={
+                          transaction.type === "income"
+                            ? "transaction-amount transaction-amount--income"
+                            : "transaction-amount"
+                        }
+                      >
+                        {transaction.type === "income" ? "+" : "−"}
+                        {formatCurrency(transaction.amount)}
                       </td>
 
                       <td>
@@ -418,6 +426,7 @@ function TransactionsPage() {
               )}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </section>

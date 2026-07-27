@@ -1,5 +1,6 @@
 const { URL } = require("url");
 const routes = require("./routes");
+const { attachAuthenticatedUser } = require("./utils/auth");
 const { findRoute } = require("./utils/routeMatcher");
 const { sendJson } = require("./utils/response");
 
@@ -56,6 +57,7 @@ async function app(req, res) {
     requestUrl.searchParams.entries()
   );
   req.pathname = pathname;
+  attachAuthenticatedUser(req);
 
   try {
     await match.route.handler(req, res);

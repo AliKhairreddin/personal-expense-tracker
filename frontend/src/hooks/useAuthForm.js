@@ -7,7 +7,7 @@ const FORMS = {
 };
 
 export function useAuthForm(mode = "login") {
-  const { login, register, loading } = useAuth();
+  const { login, register, loading, error } = useAuth();
   const [fields, setFields] = useState(FORMS[mode]);
   const [errors, setErrors] = useState({});
 
@@ -50,5 +50,12 @@ export function useAuthForm(mode = "login") {
     };
   }
 
-  return { fields, errors, loading, handleChange, handleSubmit };
+  return {
+    fields,
+    errors,
+    loading,
+    submitError: error,
+    handleChange,
+    handleSubmit,
+  };
 }

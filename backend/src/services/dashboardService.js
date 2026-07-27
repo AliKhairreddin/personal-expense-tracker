@@ -140,8 +140,20 @@ async function getDashboardSummary(db, userId) {
     date: row.transaction_date,
   }));
 
-  const budgetLimit = budgets.reduce((sum, budget) => sum + budget.limit, 0);
-  const budgetSpent = budgets.reduce((sum, budget) => sum + budget.spent, 0);
+  const overallBudgets = budgets.filter(
+    (budget) => budget.categoryId === null
+  );
+  const summaryBudgets = overallBudgets.length > 0
+    ? overallBudgets
+    : budgets;
+  const budgetLimit = summaryBudgets.reduce(
+    (sum, budget) => sum + budget.limit,
+    0
+  );
+  const budgetSpent = summaryBudgets.reduce(
+    (sum, budget) => sum + budget.spent,
+    0
+  );
 
   return {
     totalIncome,

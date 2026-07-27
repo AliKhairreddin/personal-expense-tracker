@@ -1,233 +1,253 @@
 const db = require("../database");
+const {
+  categoryMatchesType,
+  createTransaction: createTransactionInDatabase,
+  deleteTransaction: deleteTransactionFromDatabase,
+  getTransaction: getTransactionFromDatabase,
+  listTransactions: listTransactionsFromDatabase,
+  updateTransaction: updateTransactionInDatabase,
+} = require("../services/transactionService");
+const { requireUserId } = require("../utils/auth");
 const { sendJson } = require("../utils/response");
 
 async function listTransactions(req, res) {
-    try {
-        const userId = 1;
+  const userId = requireUserId(req, res);
+  if (!userId) return;
 
-        const { type, categoryId } = req.query;
+  const filters = validateFilters(req.query);
+  if (filters.error) {
+    return sendJson(res, 400, {
+      status: "error",
+      message: filters.error,
+    });
+  }
 
-        let sql = `
-            SELECT *
-            FROM transactions
-            WHERE user_id = ?
-        `;
-
-        const params = [userId];
-
-        if (type) {
-            sql += " AND transaction_type = ?";
-            params.push(type);
-        }
-
-        if (categoryId) {
-            sql += " AND category_id = ?";
-            params.push(categoryId);
-        }
-
-        sql += " ORDER BY transaction_date DESC";
-
-        const [rows] = await db.query(sql, params);
-
-        sendJson(res, 200, {
-            data: rows
-        });
-
-    } catch (error) {
-        console.error("LIST TRANSACTION ERROR:", error);
-
-        sendJson(res, 500, {
-            message: error.message
-        });
-    }
+  const transactions = await listTransactionsFromDatabase(
+    db,
+    userId,
+    filters.value
+  );
+  sendJson(res, 200, { data: transactions });
 }
 
 async function getTransaction(req, res) {
-  try {
-      const transactionId = req.params.id;
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
 
-      const [rows] = await db.query(
-          `
-          SELECT *
-          FROM transactions
-          WHERE transaction_id = ?
-          `,
-          [transactionId]
-      );
+  const transaction = await getTransactionFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.transactionId
+  );
 
-      if (rows.length === 0) {
-          return sendJson(res, 404, {
-              message: "Transaction not found."
-          });
-      }
-
-      sendJson(res, 200, {
-          data: rows[0]
-      });
-
-  } catch (error) {
-      console.error("GET TRANSACTION ERROR:", error);
-
-      sendJson(res, 500, {
-          message: error.message
-      });
+  if (!transaction) {
+    return sendNotFound(res);
   }
+
+  sendJson(res, 200, { data: transaction });
 }
 
 async function createTransaction(req, res) {
-  try {
-      const {
-          categoryId,
-          amount,
-          type,
-          description,
-          date
-      } = req.body;
+  const userId = requireUserId(req, res);
+  if (!userId) return;
 
-      const userId = 1;
-
-      if (!categoryId || !amount || !type || !date) {
-          return sendJson(res, 400, {
-              message: "Category, amount, type, and date are required."
-          });
-      }
-
-      const [result] = await db.query(
-          `
-          INSERT INTO transactions
-          (
-              user_id,
-              category_id,
-              amount,
-              transaction_type,
-              description,
-              transaction_date
-          )
-          VALUES (?, ?, ?, ?, ?, ?)
-          `,
-          [
-              userId,
-              categoryId,
-              amount,
-              type,
-              description || null,
-              date
-          ]
-      );
-
-      sendJson(res, 201, {
-          data: {
-              id: result.insertId,
-              categoryId,
-              amount,
-              type,
-              description: description || null,
-              date
-          },
-          message: "Transaction created successfully."
-      });
-  } catch (error) {
-      console.error("CREATE TRANSACTION ERROR:", error);
-
-      sendJson(res, 500, {
-          message: error.message
-      });
+  const validation = validateTransaction(req.body);
+  if (validation.error) {
+    return sendJson(res, 400, {
+      status: "error",
+      message: validation.error,
+    });
   }
+
+  if (!await ownsMatchingCategory(userId, validation.value)) {
+    return sendJson(res, 400, {
+      status: "error",
+      message: "Select a category owned by this account that matches the transaction type.",
+    });
+  }
+
+  const transaction = await createTransactionInDatabase(
+    db,
+    userId,
+    validation.value
+  );
+
+  sendJson(res, 201, {
+    data: transaction,
+    message: "Transaction created successfully.",
+  });
 }
 
 async function updateTransaction(req, res) {
-  try {
-      const transactionId = req.params.id;
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
 
-      const {
-          categoryId,
-          amount,
-          type,
-          description,
-          date
-      } = req.body;
-
-      if (!categoryId || !amount || !type || !date) {
-          return sendJson(res, 400, {
-              message: "Category, amount, type, and date are required."
-          });
-      }
-
-      const [result] = await db.query(
-          `
-          UPDATE transactions
-          SET
-              category_id = ?,
-              amount = ?,
-              transaction_type = ?,
-              description = ?,
-              transaction_date = ?
-          WHERE transaction_id = ?
-          `,
-          [
-              categoryId,
-              amount,
-              type,
-              description || null,
-              date,
-              transactionId
-          ]
-      );
-
-      if (result.affectedRows === 0) {
-          return sendJson(res, 404, {
-              message: "Transaction not found."
-          });
-      }
-
-      sendJson(res, 200, {
-          data: {
-              id: Number(transactionId),
-              categoryId,
-              amount,
-              type,
-              description: description || null,
-              date
-          },
-          message: "Transaction updated successfully."
-      });
-  } catch (error) {
-      console.error("UPDATE TRANSACTION ERROR:", error);
-
-      sendJson(res, 500, {
-          message: error.message
-      });
+  const validation = validateTransaction(req.body);
+  if (validation.error) {
+    return sendJson(res, 400, {
+      status: "error",
+      message: validation.error,
+    });
   }
+
+  if (!await ownsMatchingCategory(identifiers.userId, validation.value)) {
+    return sendJson(res, 400, {
+      status: "error",
+      message: "Select a category owned by this account that matches the transaction type.",
+    });
+  }
+
+  const transaction = await updateTransactionInDatabase(
+    db,
+    identifiers.userId,
+    identifiers.transactionId,
+    validation.value
+  );
+
+  if (!transaction) {
+    return sendNotFound(res);
+  }
+
+  sendJson(res, 200, {
+    data: transaction,
+    message: "Transaction updated successfully.",
+  });
 }
 
 async function deleteTransaction(req, res) {
-  try {
-      const transactionId = req.params.id;
+  const identifiers = getIdentifiers(req, res);
+  if (!identifiers) return;
 
-      const [result] = await db.query(
-          `
-          DELETE FROM transactions
-          WHERE transaction_id = ?
-          `,
-          [transactionId]
-      );
+  const deleted = await deleteTransactionFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.transactionId
+  );
 
-      if (result.affectedRows === 0) {
-          return sendJson(res, 404, {
-              message: "Transaction not found."
-          });
-      }
-
-      sendJson(res, 200, {
-          message: "Transaction deleted successfully."
-      });
-  } catch (error) {
-      console.error("DELETE TRANSACTION ERROR:", error);
-
-      sendJson(res, 500, {
-          message: error.message
-      });
+  if (!deleted) {
+    return sendNotFound(res);
   }
+
+  sendJson(res, 200, {
+    message: "Transaction deleted successfully.",
+  });
+}
+
+async function ownsMatchingCategory(userId, transaction) {
+  return categoryMatchesType(
+    db,
+    userId,
+    transaction.categoryId,
+    transaction.type
+  );
+}
+
+function getIdentifiers(req, res) {
+  const userId = requireUserId(req, res);
+  if (!userId) return null;
+
+  const transactionId = getPositiveInteger(req.params.id);
+  if (!transactionId) {
+    sendJson(res, 400, {
+      status: "error",
+      message: "A valid transaction ID is required.",
+    });
+    return null;
+  }
+
+  return { userId, transactionId };
+}
+
+function validateTransaction(body = {}) {
+  const categoryId = getPositiveInteger(body.categoryId);
+  const amount = Number(body.amount);
+  const type = String(body.type || "");
+  const description = String(body.description || "").trim();
+  const date = String(body.date || "");
+
+  if (!categoryId) {
+    return { error: "A valid category is required." };
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: "Amount must be greater than zero." };
+  }
+
+  if (!["income", "expense"].includes(type)) {
+    return { error: "Transaction type must be income or expense." };
+  }
+
+  if (description.length > 255) {
+    return { error: "Description must be 255 characters or fewer." };
+  }
+
+  if (!isDate(date)) {
+    return { error: "A valid transaction date is required." };
+  }
+
+  return {
+    value: {
+      categoryId,
+      amount,
+      type,
+      description,
+      date,
+    },
+  };
+}
+
+function validateFilters(query = {}) {
+  const type = query.type && query.type !== "all" ? String(query.type) : null;
+  const categoryId = query.categoryId && query.categoryId !== "all"
+    ? getPositiveInteger(query.categoryId)
+    : null;
+  const dateFrom = query.dateFrom ? String(query.dateFrom) : null;
+  const dateTo = query.dateTo ? String(query.dateTo) : null;
+  const search = String(query.search || "").trim().slice(0, 255);
+
+  if (type && !["income", "expense"].includes(type)) {
+    return { error: "Transaction filter type must be income or expense." };
+  }
+
+  if (query.categoryId && query.categoryId !== "all" && !categoryId) {
+    return { error: "Category filter must be a positive integer." };
+  }
+
+  if ((dateFrom && !isDate(dateFrom)) || (dateTo && !isDate(dateTo))) {
+    return { error: "Transaction date filters must use YYYY-MM-DD." };
+  }
+
+  if (dateFrom && dateTo && dateTo < dateFrom) {
+    return { error: "The end date cannot be before the start date." };
+  }
+
+  return {
+    value: {
+      type,
+      categoryId,
+      dateFrom,
+      dateTo,
+      search,
+    },
+  };
+}
+
+function getPositiveInteger(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : null;
+}
+
+function isDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function sendNotFound(res) {
+  return sendJson(res, 404, {
+    status: "error",
+    message: "Transaction not found.",
+  });
 }
 
 module.exports = {

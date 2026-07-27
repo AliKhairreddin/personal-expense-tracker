@@ -1,36 +1,55 @@
-import { createContext, useContext, useState, useMemo } from "react";
-import { MOCK_BUDGETS } from "../data/mockData";
-import { useTransactions } from "./TransactionContext";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { apiRequest } from "../utils/api";
 
 const BudgetContext = createContext(null);
 
 export function BudgetProvider({ children }) {
-  const [budgets, setBudgets] = useState(MOCK_BUDGETS);
+  const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState(null);
+  const [error, setError] = useState(null);
 
-  const { transactions } = useTransactions();
-  const budgetsWithSpending = useMemo(() => {
-    return budgets.map((budget) => {
-      const spent = transactions
-        .filter((t) => t.type === "expense" && t.categoryId === budget.categoryId)
-        .reduce((sum, t) => sum + t.amount, 0);
-      const remaining   = budget.limit - spent;
-      const percentUsed = Math.min((spent / budget.limit) * 100, 100);
-      return { ...budget, spent, remaining, percentUsed };
-    });
-  }, [budgets, transactions]);
+  useEffect(() => {
+    fetchBudgets();
+  }, []);
+
+  async function fetchBudgets() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const result = await apiRequest("/api/budgets");
+      const loadedBudgets = (result.data || []).map(normalizeBudget);
+      setBudgets(loadedBudgets);
+      return loadedBudgets;
+    } catch (requestError) {
+      setError(requestError.message);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function addBudget(formData) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      const newBudget = { ...formData, id: Date.now(), limit: Number(formData.limit), categoryId: Number(formData.categoryId) };
-      setBudgets((prev) => [...prev, newBudget]);
-      return newBudget;
-    } catch (err) {
-      setError(err.message);
+      const result = await apiRequest("/api/budgets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toPayload(formData)),
+      });
+      const createdBudget = normalizeBudget(result.data);
+      setBudgets((current) => [createdBudget, ...current]);
+      return createdBudget;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -39,13 +58,23 @@ export function BudgetProvider({ children }) {
   async function editBudget(id, formData) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      setBudgets((prev) =>
-        prev.map((b) => (b.id === id ? { ...b, ...formData, limit: Number(formData.limit) } : b))
+      const result = await apiRequest(`/api/budgets/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toPayload(formData)),
+      });
+      const updatedBudget = normalizeBudget(result.data);
+      setBudgets((current) =>
+        current.map((budget) => (
+          budget.id === Number(id) ? updatedBudget : budget
+        ))
       );
-    } catch (err) {
-      setError(err.message);
+      return updatedBudget;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -54,18 +83,35 @@ export function BudgetProvider({ children }) {
   async function deleteBudget(id) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      setBudgets((prev) => prev.filter((b) => b.id !== id));
-    } catch (err) {
-      setError(err.message);
+      await apiRequest(`/api/budgets/${id}`, {
+        method: "DELETE",
+      });
+      setBudgets((current) =>
+        current.filter((budget) => budget.id !== Number(id))
+      );
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <BudgetContext.Provider value={{ budgets: budgetsWithSpending, loading, error, addBudget, editBudget, deleteBudget }}>
+    <BudgetContext.Provider
+      value={{
+        budgets,
+        loading,
+        error,
+        fetchBudgets,
+        addBudget,
+        editBudget,
+        deleteBudget,
+      }}
+    >
       {children}
     </BudgetContext.Provider>
   );
@@ -77,6 +123,27 @@ export function useBudgets() {
   return ctx;
 }
 
-function delay(ms) {
-  return new Promise((res) => setTimeout(res, ms));
+function normalizeBudget(budget) {
+  return {
+    ...budget,
+    id: Number(budget.id),
+    categoryId: budget.categoryId === null
+      ? null
+      : Number(budget.categoryId),
+    limit: Number(budget.limit),
+    spent: Number(budget.spent),
+    remaining: Number(budget.remaining),
+    percentUsed: Number(budget.percentUsed),
+  };
+}
+
+function toPayload(formData) {
+  return {
+    categoryId: formData.categoryId === ""
+      ? null
+      : Number(formData.categoryId),
+    limit: Number(formData.limit),
+    startDate: formData.startDate,
+    endDate: formData.endDate,
+  };
 }

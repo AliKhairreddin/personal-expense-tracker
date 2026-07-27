@@ -3,8 +3,8 @@ const { sendJson } = require("../utils/response");
 function getApiOverview(req, res) {
   sendJson(res, 200, {
     project: "Personal Expense Tracker",
-    milestone: 2,
-    message: "Back-end server, route files, and controller files are initialized.",
+    milestone: 3,
+    message: "The full-stack API is implemented and database-backed.",
     routes: {
       health: "GET /api/health",
       authentication: [

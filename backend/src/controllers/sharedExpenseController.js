@@ -79,6 +79,31 @@ async function updateSharedExpense(req, res) {
     return;
   }
 
+  const existingExpense = await getSharedExpenseFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId
+  );
+
+  if (!existingExpense) {
+    return sendJson(res, 404, {
+      status: "error",
+      message: "Shared expense not found.",
+    });
+  }
+
+  const assignedAmount = existingExpense.members.reduce(
+    (sum, member) => sum + member.share,
+    0
+  );
+
+  if (assignedAmount > validation.value.totalAmount + 0.001) {
+    return sendJson(res, 409, {
+      status: "error",
+      message: "The total cannot be lower than the amount already assigned to members.",
+    });
+  }
+
   const sharedExpense = await updateSharedExpenseInDatabase(
     db,
     identifiers.userId,
@@ -152,6 +177,31 @@ async function addMember(req, res) {
     return;
   }
 
+  const expense = await getSharedExpenseFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId
+  );
+
+  if (!expense) {
+    return sendJson(res, 404, {
+      status: "error",
+      message: "Shared expense not found.",
+    });
+  }
+
+  const assignedAmount = expense.members.reduce(
+    (sum, member) => sum + member.share,
+    0
+  );
+
+  if (assignedAmount + validation.value.share > expense.totalAmount + 0.001) {
+    return sendJson(res, 409, {
+      status: "error",
+      message: "Member shares cannot exceed the shared expense total.",
+    });
+  }
+
   const member = await addMemberToDatabase(
     db,
     identifiers.userId,
@@ -184,6 +234,36 @@ async function updateMember(req, res) {
       message: validation.error,
     });
     return;
+  }
+
+  const expense = await getSharedExpenseFromDatabase(
+    db,
+    identifiers.userId,
+    identifiers.expenseId
+  );
+  const existingMember = expense?.members.find(
+    (member) => member.id === identifiers.memberId
+  );
+
+  if (!existingMember) {
+    return sendJson(res, 404, {
+      status: "error",
+      message: "Shared-expense member not found.",
+    });
+  }
+
+  const otherAssignedAmount = expense.members
+    .filter((member) => member.id !== identifiers.memberId)
+    .reduce((sum, member) => sum + member.share, 0);
+
+  if (
+    otherAssignedAmount + validation.value.share
+    > expense.totalAmount + 0.001
+  ) {
+    return sendJson(res, 409, {
+      status: "error",
+      message: "Member shares cannot exceed the shared expense total.",
+    });
   }
 
   const member = await updateMemberInDatabase(
@@ -258,8 +338,7 @@ function getIdentifiers(req, res, includeMember = false) {
 }
 
 function getUserId(req) {
-  const requestedId = req.user?.id ?? req.query.userId ?? 1;
-  return getPositiveInteger(requestedId);
+  return getPositiveInteger(req.user?.id);
 }
 
 function getPositiveInteger(value) {
@@ -325,9 +404,9 @@ function isDate(value) {
 }
 
 function sendInvalidUser(res) {
-  sendJson(res, 400, {
+  sendJson(res, 401, {
     status: "error",
-    message: "A valid user ID is required.",
+    message: "Authentication is required.",
   });
 }
 

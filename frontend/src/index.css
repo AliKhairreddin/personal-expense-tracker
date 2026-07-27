@@ -225,12 +225,6 @@ h1, h2, h3, .brand strong, .summary-card > strong {
 .empty-state strong { color: var(--ink); font-size: 12px; }
 .empty-state p { margin: 5px 0 0; font-size: 10px; }
 
-.integration-placeholder { display: grid; min-height: calc(100vh - 140px); place-content: center; justify-items: center; max-width: 600px; margin: 0 auto; text-align: center; }
-.integration-placeholder__icon { display: grid; width: 58px; height: 58px; place-items: center; margin-bottom: 22px; border-radius: 18px; background: var(--mint); color: var(--forest); }
-.integration-placeholder__icon .icon { width: 27px; height: 27px; }
-.integration-placeholder h1 { margin: 0 0 10px; font-size: 34px; letter-spacing: -.04em; }
-.integration-placeholder > p:not(.eyebrow) { max-width: 500px; margin-bottom: 25px; color: var(--muted); line-height: 1.7; }
-
 .auth-page { display: grid; min-height: 100vh; grid-template-columns: minmax(420px, 1.05fr) minmax(480px, .95fr); background: #fff; }
 .auth-story { position: relative; display: flex; overflow: hidden; padding: 44px clamp(38px, 6vw, 88px); background: var(--forest); color: #fff; }
 .auth-story::before { content: ""; position: absolute; width: 520px; height: 520px; right: -260px; top: -230px; border: 1px solid rgba(255,255,255,.09); border-radius: 50%; box-shadow: 0 0 0 70px rgba(255,255,255,.025), 0 0 0 140px rgba(255,255,255,.018); }
@@ -267,6 +261,10 @@ h1, h2, h3, .brand strong, .summary-card > strong {
 .auth-switch button { padding: 0; border: 0; background: transparent; color: var(--forest); cursor: pointer; font-weight: 700; }
 .demo-note { margin: 17px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f5f1; color: #7b867f; font-size: 9px; line-height: 1.5; text-align: center; }
 .spinner { width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.spinner--dark { border-color: rgba(31,92,73,.22); border-top-color: var(--forest); }
+.auth-loading { display: grid; min-height: 100vh; place-content: center; justify-items: center; gap: 14px; background: #f7f8f4; color: var(--forest); }
+.auth-loading p { margin: 0; font-size: 12px; font-weight: 700; }
+.form-submit-error { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: #fff0eb; color: #ad4b36; font-size: 10px; line-height: 1.5; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .sidebar-backdrop { display: none; }

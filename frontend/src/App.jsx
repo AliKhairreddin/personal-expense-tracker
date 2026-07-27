@@ -8,6 +8,7 @@ import { CategoryProvider } from "./context/CategoryContext";
 import { SharedExpenseProvider } from "./context/SharedExpenseContext";
 import { TransactionProvider } from "./context/TransactionContext";
 import { useAuthForm } from "./hooks/useAuthForm";
+import BudgetsPage from "./pages/BudgetsPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import Dashboard from "./pages/Dashboard";
 import SharedExpensesPage from "./pages/SharedExpensesPage";
@@ -197,59 +198,42 @@ function AppShell() {
             <SharedExpensesPage />
           ) : activePage === "transactions" ? (
             <TransactionsPage />
+          ) : activePage === "budgets" ? (
+            <BudgetsPage />
           ) : activePage === "categories" ? (
             <CategoriesPage />
-          ) : (
-            <IntegrationPlaceholder
-              page={NAV_ITEMS.find(
-                (item) => item.key === activePage
-              )}
-              onBack={() => navigate("dashboard")}
-            />
-          )}
+          ) : null}
         </main>
       </div>
     </div>
   );
 }
 
-function IntegrationPlaceholder({ page, onBack }) {
-  return (
-    <section className="integration-placeholder">
-      <div className="integration-placeholder__icon">
-        <Icon name={page.icon} />
-      </div>
-
-      <p className="eyebrow">
-        Ready for integration
-      </p>
-
-      <h1>{page.label}</h1>
-
-      <p>
-        The application shell and shared state are
-        ready. This screen will plug into the
-        component being delivered by the teammate
-        assigned to {page.label.toLowerCase()}.
-      </p>
-
-      <button
-        className="button button--secondary"
-        onClick={onBack}
-        type="button"
-      >
-        <Icon name="arrow-left" /> Back to dashboard
-      </button>
-    </section>
-  );
-}
-
 function AuthGate() {
-  const { user } = useAuth();
+  const { user, initializing } = useAuth();
   const [mode, setMode] = useState("login");
 
+  if (initializing) {
+    return (
+      <main className="auth-loading" role="status">
+        <span className="spinner spinner--dark" />
+        <p>Restoring your account…</p>
+      </main>
+    );
+  }
+
   if (user) {
-    return <AppShell />;
+    return (
+      <CategoryProvider>
+        <TransactionProvider>
+          <BudgetProvider>
+            <SharedExpenseProvider>
+              <AppShell />
+            </SharedExpenseProvider>
+          </BudgetProvider>
+        </TransactionProvider>
+      </CategoryProvider>
+    );
   }
 
   return (
@@ -266,6 +250,7 @@ function AuthScreen({ mode, onModeChange }) {
     fields,
     errors,
     loading,
+    submitError,
     handleChange,
     handleSubmit,
   } = useAuthForm(mode);
@@ -418,6 +403,12 @@ function AuthScreen({ mode, onModeChange }) {
             />
           )}
 
+          {submitError && (
+            <p className="form-submit-error" role="alert">
+              {submitError}
+            </p>
+          )}
+
           <button
             className="button button--primary button--full"
             disabled={loading}
@@ -454,8 +445,7 @@ function AuthScreen({ mode, onModeChange }) {
           </p>
 
           <p className="demo-note">
-            Demo mode: use any valid email and a
-            password with 6+ characters.
+            Demo account: alex@example.com / Demo123!
           </p>
         </form>
       </section>
@@ -620,15 +610,7 @@ function getInitials(name = "User") {
 export default function App() {
   return (
     <AuthProvider>
-      <CategoryProvider>
-        <TransactionProvider>
-          <BudgetProvider>
-            <SharedExpenseProvider>
-              <AuthGate />
-            </SharedExpenseProvider>
-          </BudgetProvider>
-        </TransactionProvider>
-      </CategoryProvider>
+      <AuthGate />
     </AuthProvider>
   );
 }

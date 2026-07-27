@@ -1,47 +1,186 @@
-import { createContext, useContext, useState, useMemo } from "react";
-import { MOCK_TRANSACTIONS } from "../data/mockData";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { apiRequest } from "../utils/api";
 
 const TransactionContext = createContext(null);
 
-const EMPTY_FILTERS = { type: "all", categoryId: "all", dateFrom: "", dateTo: "", search: "" };
+const EMPTY_FILTERS = {
+  type: "all",
+  categoryId: "all",
+  dateFrom: "",
+  dateTo: "",
+  search: "",
+};
+
+function normalizeTransaction(transaction) {
+  return {
+    id: Number(
+      transaction.id ??
+      transaction.transaction_id
+    ),
+    categoryId: Number(
+      transaction.categoryId ??
+      transaction.category_id
+    ),
+    amount: Number(transaction.amount),
+    type:
+      transaction.type ??
+      transaction.transaction_type,
+    description: transaction.description ?? "",
+    date:
+      transaction.date ??
+      transaction.transaction_date?.slice(0, 10) ??
+      "",
+  };
+}
 
 export function TransactionProvider({ children }) {
-  const [transactions, setTransactions] = useState(MOCK_TRANSACTIONS);
-  const [filters, setFilters]           = useState(EMPTY_FILTERS);
-  const [loading, setLoading]           = useState(false);
-  const [error, setError]               = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchTransactions();
+  }, []);
+
+  async function fetchTransactions() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const result = await apiRequest("/api/transactions");
+
+      const loadedTransactions = (result.data || []).map(
+        normalizeTransaction
+      );
+
+      setTransactions(loadedTransactions);
+      return loadedTransactions;
+    } catch (err) {
+      setError(err.message);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((t) => {
-      if (filters.type !== "all" && t.type !== filters.type) return false;
-      if (filters.categoryId !== "all" && t.categoryId !== Number(filters.categoryId)) return false;
-      if (filters.dateFrom && t.date < filters.dateFrom) return false;
-      if (filters.dateTo   && t.date > filters.dateTo)   return false;
-      if (filters.search) {
-        const q = filters.search.toLowerCase();
-        if (!t.description.toLowerCase().includes(q)) return false;
+    return transactions.filter((transaction) => {
+      if (
+        filters.type !== "all" &&
+        transaction.type !== filters.type
+      ) {
+        return false;
       }
+
+      if (
+        filters.categoryId !== "all" &&
+        transaction.categoryId !==
+          Number(filters.categoryId)
+      ) {
+        return false;
+      }
+
+      if (
+        filters.dateFrom &&
+        transaction.date < filters.dateFrom
+      ) {
+        return false;
+      }
+
+      if (
+        filters.dateTo &&
+        transaction.date > filters.dateTo
+      ) {
+        return false;
+      }
+
+      if (filters.search) {
+        const searchText = filters.search.toLowerCase();
+
+        if (
+          !transaction.description
+            .toLowerCase()
+            .includes(searchText)
+        ) {
+          return false;
+        }
+      }
+
       return true;
     });
   }, [transactions, filters]);
 
   const summary = useMemo(() => {
-    const totalIncome  = transactions.filter(t => t.type === "income") .reduce((s, t) => s + t.amount, 0);
-    const totalExpense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
-    return { totalIncome, totalExpense, balance: totalIncome - totalExpense };
+    const totalIncome = transactions
+      .filter(
+        (transaction) =>
+          transaction.type === "income"
+      )
+      .reduce(
+        (total, transaction) =>
+          total + transaction.amount,
+        0
+      );
+
+    const totalExpense = transactions
+      .filter(
+        (transaction) =>
+          transaction.type === "expense"
+      )
+      .reduce(
+        (total, transaction) =>
+          total + transaction.amount,
+        0
+      );
+
+    return {
+      totalIncome,
+      totalExpense,
+      balance: totalIncome - totalExpense,
+    };
   }, [transactions]);
 
   async function addTransaction(formData) {
     setLoading(true);
     setError(null);
+
     try {
-      
-      await delay(300);
-      const newTx = { ...formData, id: Date.now(), amount: Number(formData.amount) };
-      setTransactions((prev) => [newTx, ...prev]);
-      return newTx;
+      const result = await apiRequest(
+        "/api/transactions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            categoryId: Number(formData.categoryId),
+            amount: Number(formData.amount),
+            type: formData.type,
+            description: formData.description,
+            date: formData.date,
+          }),
+        }
+      );
+
+      const createdTransaction =
+        normalizeTransaction(result.data);
+
+      setTransactions((previousTransactions) => [
+        createdTransaction,
+        ...previousTransactions,
+      ]);
+
+      return createdTransaction;
     } catch (err) {
       setError(err.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -50,14 +189,40 @@ export function TransactionProvider({ children }) {
   async function editTransaction(id, formData) {
     setLoading(true);
     setError(null);
+
     try {
-      
-      await delay(300);
-      setTransactions((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, ...formData, amount: Number(formData.amount) } : t))
+      const result = await apiRequest(
+        `/api/transactions/${id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            categoryId: Number(formData.categoryId),
+            amount: Number(formData.amount),
+            type: formData.type,
+            description: formData.description,
+            date: formData.date,
+          }),
+        }
       );
+
+      const updatedTransaction =
+        normalizeTransaction(result.data);
+
+      setTransactions((previousTransactions) =>
+        previousTransactions.map((transaction) =>
+          transaction.id === Number(id)
+            ? updatedTransaction
+            : transaction
+        )
+      );
+
+      return updatedTransaction;
     } catch (err) {
       setError(err.message);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -66,18 +231,33 @@ export function TransactionProvider({ children }) {
   async function deleteTransaction(id) {
     setLoading(true);
     setError(null);
+
     try {
-      await delay(300);
-      setTransactions((prev) => prev.filter((t) => t.id !== id));
+      await apiRequest(`/api/transactions/${id}`, {
+        method: "DELETE",
+      });
+
+      setTransactions((previousTransactions) =>
+        previousTransactions.filter(
+          (transaction) =>
+            transaction.id !== Number(id)
+        )
+      );
+
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     } finally {
       setLoading(false);
     }
   }
 
   function updateFilter(key, value) {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters((previousFilters) => ({
+      ...previousFilters,
+      [key]: value,
+    }));
   }
 
   function clearFilters() {
@@ -93,6 +273,7 @@ export function TransactionProvider({ children }) {
         summary,
         loading,
         error,
+        fetchTransactions,
         addTransaction,
         editTransaction,
         deleteTransaction,
@@ -106,11 +287,13 @@ export function TransactionProvider({ children }) {
 }
 
 export function useTransactions() {
-  const ctx = useContext(TransactionContext);
-  if (!ctx) throw new Error("useTransactions must be used inside <TransactionProvider>");
-  return ctx;
-}
+  const context = useContext(TransactionContext);
 
-function delay(ms) {
-  return new Promise((res) => setTimeout(res, ms));
+  if (!context) {
+    throw new Error(
+      "useTransactions must be used inside <TransactionProvider>"
+    );
+  }
+
+  return context;
 }
